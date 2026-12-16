@@ -399,10 +399,10 @@ document.addEventListener("click",e=>{
  const c=e.target.closest("[data-ck]");
  if(c){const it=items.find(x=>x.id==c.dataset.ck);if(it&&locked(it)){openVer(it);return}if(it&&it.k=="out"&&!it.ok){openPay(it);return}if(it){const nx=it.k=="in"?{...it,ok:true,v:entra(it),r:null,f:Date.now()}:{...it,ok:!it.ok,f:it.ok?null:Date.now()};upsert(nx);aviso(nx)}return}
  const d=e.target.closest("[data-ed]");
- if(d){const it=items.find(x=>x.id==d.dataset.ed);if(it){if(locked(it))openVer(it);else open(it)}}
+ if(d){const it=items.find(x=>x.id==d.dataset.ed);if(it){if(locked(it))openVer(it);else abrirEd(it)}}
 });
 $("fB").innerHTML=BOLSAS.map(b=>`<option value="${esc(b)}">${esc(lbl(b))}</option>`).join("");
-function open(it,k){
+function abrirEd(it,k){
  editing=it||{id:"m"+Date.now().toString(36)+Math.random().toString(36).slice(2,6),k,n:"",v:null,r:null,b:tab,ok:k=="in",t:Date.now()};
  const isIn=editing.k=="in";
  $("dT").textContent=(it?"Editar ":"Nuevo ")+(isIn?"ingreso":"gasto");
@@ -419,8 +419,8 @@ function open(it,k){
  setTimeout(()=>$(it?"fV":"fN").focus(),50);
 }
 for(const f of ["fV","fR"])$(f).addEventListener("input",e=>{const n=num(e.target.value);e.target.value=n!=null?n.toLocaleString("es-CO"):""});
-$("addG").addEventListener("click",()=>open(null,"out"));
-$("addI").addEventListener("click",()=>open(null,"in"));
+$("addG").addEventListener("click",()=>abrirEd(null,"out"));
+$("addI").addEventListener("click",()=>abrirEd(null,"in"));
 const close=()=>{try{$("dlg").close()}catch(e){$("dlg").removeAttribute("open")}editing=null};
 $("bCan").addEventListener("click",close);
 $("bDel").addEventListener("click",()=>{if(!editing)return;const bt=$("bDel");if(bt.dataset.c!="1"){bt.dataset.c="1";bt.textContent="¿Seguro? Toca otra vez";setTimeout(()=>{bt.dataset.c="";bt.textContent="Borrar"},3000);return}bt.dataset.c="";bt.textContent="Borrar";const id=editing.id;items=items.filter(x=>x.id!=id);close();render();del(id)});
