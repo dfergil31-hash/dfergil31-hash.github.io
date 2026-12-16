@@ -159,7 +159,7 @@ body:not(.hasA) .wCap{display:none}
 <p class="sub">Tus datos viven en tu cuenta (Firebase) y también funcionan sin internet. Puedes guardar una copia en un archivo o cargar una copia de antes.</p>
 <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
 <button type="button" id="bkS" style="border:0;background:var(--ink);color:var(--bg);font-weight:800;border-radius:12px;min-height:48px">Guardar copia</button>
-<label style="display:grid;place-items:center;border:1px solid var(--line);background:var(--card);font-weight:800;border-radius:12px;min-height:48px;margin:0;cursor:pointer">Cargar copia<input type="file" id="bkL" accept=".json,application/json" style="display:none"></label>
+<label style="display:grid;place-items:center;border:1px solid var(--line);background:var(--card);font-weight:800;border-radius:12px;min-height:48px;margin:0;cursor:pointer">Cargar copia<input type="file" id="bkL" style="display:none"></label>
 </div>
 <h2 style="margin-top:26px">Ajustes</h2>
 <label for="sP">¿Cada cuánto te pagan?</label>
@@ -755,10 +755,15 @@ $("bkS").addEventListener("click",()=>{
  const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download="brujula-copia-"+ymd(Date.now())+".json";document.body.append(a);a.click();a.remove();toast("Copia guardada en Descargas.")}catch(e){toast("No se pudo guardar la copia.",true)}
 });
 $("bkL").addEventListener("change",async e=>{
- const f=e.target.files[0];e.target.value="";if(!f||!db||!base)return;
- try{const d=JSON.parse(await f.text());const xs=(Array.isArray(d)?d:d.items).filter(x=>x&&x.id&&["in","out","debt","cfg"].includes(x.k));
-  let n=0;for(const x of xs){const {id,...r}=x;await db.doc(base+"/"+id).set(r);n++}toast("Copia cargada: "+n+" registros.")}
- catch(x){toast("Ese archivo no es una copia válida.",true)}
+ const f=e.target.files[0];e.target.value="";
+ if(!f)return;if(!db||!base)return toast("Primero entra con tu cuenta.",true);
+ toast("Cargando la copia…");
+ let d;try{d=JSON.parse(await f.text())}catch(x){return toast("Ese archivo no es una copia válida (escoge el que termina en .json).",true)}
+ const xs=((Array.isArray(d)?d:d&&d.items)||[]).filter(x=>x&&x.id&&["in","out","debt","cfg"].includes(x.k));
+ if(!xs.length)return toast("Ese archivo no tiene datos de la app.",true);
+ let malos=0;for(const x of xs){const {id,...r}=x;db.doc(base+"/"+id).set(r).catch(()=>{malos++})}
+ setTimeout(()=>toast(malos?"Se cargaron "+(xs.length-malos)+" de "+xs.length+" registros.":"Copia cargada: "+xs.length+" registros.",!!malos),1500);
+ $("nav1")&&$("nav1").click();
 });
 }
 </script>
