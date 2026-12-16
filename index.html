@@ -279,13 +279,13 @@ dialog input,dialog select{width:100%;font-size:17px;min-height:48px;border:1px 
   <h1 style="margin-top:16px">Brújula<br>Financiera</h1>
   <p class="sub">Tu plata en orden: lo que entra, lo que pagas y lo que debes.</p>
   <button type="button" id="gIn" style="width:100%;min-height:50px;border-radius:12px;border:1px solid var(--line);background:var(--card);font-weight:800;margin-top:10px">Entrar con Google</button>
+  <p id="eMsg" role="alert" style="color:var(--bad);font-weight:600;margin:8px 0 0"></p>
   <p class="sub" style="text-align:center;margin:14px 0 4px">o con tu correo</p>
   <form id="eF">
    <label for="eM">Correo</label><input id="eM" type="email" autocomplete="email" required style="width:100%;font-size:17px;min-height:48px;border:1px solid var(--line);background:var(--card);border-radius:12px;padding:8px 12px;color:inherit">
    <label for="eP">Contraseña (mínimo 6 caracteres)</label><input id="eP" type="password" autocomplete="current-password" required minlength="6" style="width:100%;font-size:17px;min-height:48px;border:1px solid var(--line);background:var(--card);border-radius:12px;padding:8px 12px;color:inherit">
    <div class="acts"><button type="submit" class="pri">Entrar</button><button type="button" id="eN">Crear cuenta</button></div>
    <p style="text-align:center"><button type="button" id="eR" class="more">Olvidé mi contraseña</button></p>
-   <p id="eMsg" role="alert" style="color:var(--bad);font-weight:600;min-height:1.5em"></p>
   </form>
  </div>
 </div>
@@ -724,12 +724,11 @@ let unsub=null;
  document.body.classList.add("hasA");$("capS").hidden=false;
  const msg=t=>{$("eMsg").textContent=t};
  const errTxt=e=>({"auth/invalid-credential":"Correo o contraseña incorrectos.","auth/wrong-password":"Contraseña incorrecta.","auth/user-not-found":"No hay cuenta con ese correo.","auth/email-already-in-use":"Ese correo ya tiene cuenta. Toca Entrar.","auth/weak-password":"La contraseña debe tener mínimo 6 caracteres.","auth/invalid-email":"Ese correo no es válido.","auth/network-request-failed":"Sin conexión a internet.","auth/unauthorized-domain":"Este sitio no está autorizado en Firebase (Authentication → Configuración → Dominios autorizados).","auth/popup-blocked":"El navegador bloqueó la ventana. Intenta otra vez."}[e&&e.code]||("No se pudo: "+(e&&e.code||"error")));
- $("gIn").addEventListener("click",async()=>{msg("");try{await AU.signInWithPopup(auth,new AU.GoogleAuthProvider())}catch(e){if(e&&e.code=="auth/popup-blocked"||e&&e.code=="auth/operation-not-supported-in-this-environment"){try{await AU.signInWithRedirect(auth,new AU.GoogleAuthProvider())}catch(x){msg(errTxt(x))}}else if(!(e&&e.code=="auth/popup-closed-by-user"))msg(errTxt(e))}});
+ $("gIn").addEventListener("click",async()=>{msg("");$("gIn").textContent="Abriendo Google…";try{await AU.signInWithPopup(auth,new AU.GoogleAuthProvider())}catch(e){const c=e&&e.code;msg(c=="auth/popup-blocked"?"Chrome bloqueó la ventana de Google. Toca el ícono de ventana bloqueada en la barra de arriba y escoge \"Permitir siempre\", o entra con tu correo.":c=="auth/popup-closed-by-user"||c=="auth/cancelled-popup-request"?"Se cerró la ventana de Google antes de terminar. Intenta otra vez.":errTxt(e))}finally{$("gIn").textContent="Entrar con Google"}});
  $("eF").addEventListener("submit",async e=>{e.preventDefault();msg("");try{await AU.signInWithEmailAndPassword(auth,$("eM").value.trim(),$("eP").value)}catch(x){msg(errTxt(x))}});
  $("eN").addEventListener("click",async()=>{msg("");if(!$("eF").reportValidity())return;try{await AU.createUserWithEmailAndPassword(auth,$("eM").value.trim(),$("eP").value)}catch(x){msg(errTxt(x))}});
  $("eR").addEventListener("click",async()=>{const m=$("eM").value.trim();if(!m)return msg("Escribe tu correo arriba.");try{await AU.sendPasswordResetEmail(auth,m);$("eMsg").style.color="var(--ok)";msg("Te enviamos un correo para cambiar la contraseña.")}catch(x){msg(errTxt(x))}});
  $("salir").addEventListener("click",()=>AU.signOut(auth));
- AU.getRedirectResult(auth).catch(e=>msg(errTxt(e)));
  AU.onAuthStateChanged(auth,u=>{
   if(unsub){unsub();unsub=null}
   if(!u){$("login").hidden=false;items=[];caps=[];meses=[];cfg={};render();return}
