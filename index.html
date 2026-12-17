@@ -132,7 +132,7 @@ body:not(.hasA) .wCap{display:none}
 .deu .btns button{flex:1;min-height:44px;border-radius:12px;border:1px solid var(--line);background:var(--card);font-weight:700}
 .deu .warn{color:var(--bad);font-weight:700}
 .src{font-size:13px;margin-top:8px}.src a{color:inherit}
-.bnav{position:fixed;left:0;right:0;bottom:0;display:grid;grid-template-columns:1fr 1fr;background:var(--bg);border-top:1px solid var(--line);padding:6px 8px calc(6px + env(safe-area-inset-bottom));z-index:5}
+.bnav{position:fixed;left:0;right:0;bottom:0;display:grid;grid-template-columns:1fr 1fr 1fr;background:var(--bg);border-top:1px solid var(--line);padding:6px 8px calc(6px + env(safe-area-inset-bottom));z-index:5}
 .bnav button{border:0;background:none;min-height:48px;border-radius:12px;font-weight:800;color:var(--mute)}
 .bnav button[aria-current=page]{background:var(--y);color:var(--yi)}
 .toast{bottom:80px!important}
@@ -152,8 +152,10 @@ body:not(.hasA) .wCap{display:none}
 <div id="deudas"></div>
 <h2 style="margin-top:26px">Gastos mes a mes</h2>
 <p class="sub">Toca un mes para ver en qué se fue la plata.</p>
-<style>.gm{display:grid;grid-template-columns:4.8em 1fr auto;gap:10px;align-items:center;width:100%;border:0;background:none;padding:8px 0;min-height:44px;text-align:left;border-bottom:1px solid var(--line)}.gm b{font-size:14px}.gm .tb{height:22px;border-radius:6px;background:var(--ink);min-width:3px}.gm span{font-weight:800;font-size:15px;white-space:nowrap}</style>
+<style>#tend{display:flex;align-items:flex-end;gap:10px;height:160px;padding:8px 4px 0;border-bottom:2px solid var(--line);overflow-x:auto}.gm{flex:1 0 54px;max-width:90px;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;border:0;background:none;padding:0;cursor:pointer}.gm .v{font-size:12px;font-weight:800;margin-bottom:4px;white-space:nowrap}.gm .tb{width:55%;border-radius:8px 8px 0 0;min-height:4px}.gm.now .tb{box-shadow:0 0 0 2px var(--bg),0 0 0 4px #f2994a}.gl{display:flex;gap:10px;padding:6px 4px 0}.gl span{flex:1 0 54px;max-width:90px;text-align:center;font-size:12px;font-weight:700;color:var(--mute)}</style>
 <div id="tend"></div>
+<div class="gl" id="tendL"></div>
+<p class="sub" id="tendN"></p>
 <h2 style="margin-top:26px">Meses anteriores</h2>
 <p class="sub">El mes nuevo empieza solo cuando cambia el mes. Si necesitas cerrarlo antes, usa este botón.</p>
 <button type="button" id="nMes" style="margin-top:10px;width:100%;border:1px dashed var(--line);background:none;border-radius:12px;min-height:44px;font-weight:700;color:var(--mute)">Cerrar el mes y empezar uno nuevo</button>
@@ -174,7 +176,40 @@ body:not(.hasA) .wCap{display:none}
 <select id="sP" style="width:100%;font-size:16px;min-height:48px;border:1px solid var(--line);background:var(--card);border-radius:12px;padding:8px 12px;color:inherit"><option value="quincenal">Cada quincena (día 15 y día 30)</option><option value="mensual">Una vez al mes</option></select>
 <p style="margin-top:18px"><button type="button" id="salir" style="border:1px solid var(--line);background:none;border-radius:12px;min-height:44px;padding:0 16px;font-weight:700">Cerrar sesión</button> <span id="quien" class="sub"></span></p>
 </div>
-<nav class="bnav" aria-label="Secciones"><button type="button" data-v="v1" aria-current="page">Mi plata</button><button type="button" data-v="v2">Deudas y más</button></nav>
+<div id="v3" hidden>
+<style>.calc{border:1px solid var(--line);border-radius:16px;padding:14px;margin-top:14px}.calc h2{margin:0 0 4px}.calc .row{display:grid;grid-template-columns:1fr 1fr;gap:8px}.calc input,.calc select{width:100%;font-size:16px;min-height:44px;border:1px solid var(--line);background:var(--card);color:inherit;border-radius:10px;padding:6px 10px}.calc label{margin:8px 0 3px;font-size:13px}.res{margin-top:12px;background:var(--y);color:var(--yi);border-radius:12px;padding:12px}.res div{display:flex;justify-content:space-between;gap:8px;padding:3px 0;font-size:15px}.res .t{font-weight:800;font-size:18px;border-top:1px solid rgb(0 0 0/.2);margin-top:4px;padding-top:6px}.ctabs{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;background:var(--card);padding:5px;border-radius:14px;margin-top:10px}.ctabs button{border:0;background:none;border-radius:10px;min-height:44px;font-weight:700}.ctabs button[aria-pressed=true]{background:var(--ink);color:var(--bg)}</style>
+<h1 style="font-size:28px;margin-top:10px">Cálculos</h1>
+<p class="sub">Calcula tu prima, tu liquidación o lo que pagarías por un préstamo. Son valores aproximados según la ley colombiana; el valor exacto lo da tu desprendible o el banco.</p>
+<div class="ctabs"><button type="button" data-ct="cPri" aria-pressed="true">Prima</button><button type="button" data-ct="cLiq" aria-pressed="false">Liquidación</button><button type="button" data-ct="cPre" aria-pressed="false">Préstamo</button></div>
+
+<section class="calc" id="cPri">
+ <h2>Prima de servicios</h2>
+ <p class="sub">Medio salario por cada semestre trabajado (se paga en junio y diciembre).</p>
+ <label for="pSal">Salario mensual (sin auxilio)</label><input id="pSal" class="cm" inputmode="numeric" placeholder="$ 0">
+ <div class="row"><div><label for="pAux">Auxilio de transporte</label><input id="pAux" class="cm" inputmode="numeric" value="249.095"></div><div><label for="pDias">Días trabajados en el semestre</label><input id="pDias" class="cn" inputmode="numeric" value="180"></div></div>
+ <div class="res" id="pRes"></div>
+</section>
+
+<section class="calc" id="cLiq" hidden>
+ <h2>Liquidación</h2>
+ <p class="sub">Lo que te pagan al terminar el contrato: cesantías, intereses, prima y vacaciones.</p>
+ <label for="lSal">Salario mensual (sin auxilio)</label><input id="lSal" class="cm" inputmode="numeric" placeholder="$ 0">
+ <label for="lAux">Auxilio de transporte (déjalo en 0 si no lo recibes)</label><input id="lAux" class="cm" inputmode="numeric" value="249.095">
+ <div class="row"><div><label for="lIni">Inicio del contrato</label><input id="lIni" type="date"></div><div><label for="lFin">Último día trabajado</label><input id="lFin" type="date"></div></div>
+ <div class="row"><div><label for="lVac">Días de vacaciones ya tomados</label><input id="lVac" class="cn" inputmode="numeric" value="0"></div><div><label for="lPri">¿Ya te pagaron la prima de este semestre?</label><select id="lPri"><option value="no">No</option><option value="si">Sí</option></select></div></div>
+ <div class="res" id="lRes"></div>
+</section>
+
+<section class="calc" id="cPre" hidden>
+ <h2>Préstamo</h2>
+ <p class="sub">Cuota fija mensual y cuánto terminas pagando.</p>
+ <label for="qMon">Valor del préstamo</label><input id="qMon" class="cm" inputmode="numeric" placeholder="$ 0">
+ <div class="row"><div><label for="qTasa">Tasa mensual (%)</label><input id="qTasa" inputmode="decimal" value="2"></div><div><label for="qMes">Plazo (meses)</label><input id="qMes" class="cn" inputmode="numeric" value="6"></div></div>
+ <div class="res" id="qRes"></div>
+ <p class="sub" style="margin-top:8px">No incluye seguros ni cuota de manejo, que algunos bancos cobran aparte.</p>
+</section>
+</div>
+<nav class="bnav" aria-label="Secciones"><button type="button" data-v="v1" aria-current="page">Mi plata</button><button type="button" data-v="v2">Deudas y más</button><button type="button" data-v="v3">Cálculos</button></nav>
 
 <style>
 dialog{border:0;border-radius:20px 20px 0 0;padding:20px 16px 24px;width:100%;max-width:640px;margin:auto auto 0;background:var(--bg);color:var(--ink)}
@@ -361,7 +396,10 @@ function render(){
  {const A0=sums();const ms=meses.slice().sort((a,b)=>String(a.ym).localeCompare(String(b.ym))).slice(-5).map(m=>({id:m.id,l:cap1(mesNom(m.ym,true)).slice(0,3)+" "+String(m.ym).slice(2,4),p:m.p||0}));
   ms.push({id:"",l:cap1(mesNom(cfg.mes||curYM(),true)).slice(0,3)+" (ahora)",p:A0.p});
   const mx=Math.max(1,...ms.map(m=>m.p));
-  $("tend").innerHTML=ms.map(m=>`<button type="button" class="gm" data-gm="${esc(m.id)}"><b>${esc(m.l)}</b><div class="tb" style="width:${m.p/mx*100}%"></div><span>${fmt(m.p)}</span></button>`).join("")+(ms.length<2?`<p class="sub">Desde el próximo mes vas a ver aquí cómo cambian tus gastos.</p>`:"");}
+  const k=v=>v>=1e6?"$"+(v/1e6).toFixed(1).replace(".",",")+"M":v>=1e3?"$"+Math.round(v/1e3)+"k":fmt(v);
+  $("tend").innerHTML=ms.map(m=>`<button type="button" class="gm${m.id?"":" now"}" data-gm="${esc(m.id)}" aria-label="${esc(m.l)}: ${fmt(m.p)}"><span class="v">${k(m.p)}</span><div class="tb" style="height:${Math.max(2,m.p/mx*78)}%;background:${m.id?["#2f80ed","#27ae60","#9b51e0","#eb5757","#00a8a8"][ms.indexOf(m)%5]:"linear-gradient(#f2c94c,#f2994a)"}"></div></button>`).join("");
+  $("tendL").innerHTML=ms.map(m=>`<span>${esc(m.l.replace(" (ahora)",""))}</span>`).join("");
+  $("tendN").textContent=ms.length<2?"Desde el próximo mes vas a ver aquí cómo cambian tus gastos. La barra naranja es el mes en curso.":"La barra naranja con borde es el mes en curso.";}
  $("h1t").innerHTML="Brújula<br>Financiera";$("mesSub").textContent="Tu plata de "+mesNom(cfg.mes||curYM(),true);
  $("meses").innerHTML=meses.length?meses.map(m=>`<li style="display:block;min-height:0;padding:0"><button type="button" class="main" data-mes="${esc(m.id)}" style="width:100%"><span class="n">${esc(cap1(mesNom(m.ym)))}<small>Entró ${fmt(m.e)} · Pagado ${fmt(m.p)}</small></span><span class="v">${fmt(m.saldo)}</span></button></li>`).join(""):`<li class="empty">Cuando cierres un mes, aparece aquí.</li>`;
  $("caps").innerHTML=caps.length?caps.map(c=>{const u=String(c.url||("/_blob/"+c.aid));const ok=/^(https:\/\/|\/_blob\/|data:image\/)/.test(u);return `<figure style="margin:0"><a href="${ok?esc(u):"#"}" data-img="${ok?esc(u):""}" data-it="${esc(c.n||"Captura")}" target="_blank" rel="noopener"><img src="${ok?esc(u):""}" alt="${esc(c.n||"Captura")}" style="width:100%;aspect-ratio:3/5;object-fit:cover;border-radius:10px;border:1px solid var(--line);display:block"></a><figcaption style="font-size:12px;color:var(--mute);display:flex;justify-content:space-between;align-items:center">${esc(fcorta(c.t))}${c.de&&items.some(x=>x.id==c.de&&locked(x))?`<span title="Cerrado">🔒</span>`:`<button type="button" data-cdel="${esc(c.id)}" aria-label="Borrar captura" style="border:0;background:none;color:var(--bad);font-weight:700;min-height:36px">Borrar</button>`}</figcaption></figure>`}).join(""):`<p class="empty" style="grid-column:1/-1">Aún no has subido capturas.</p>`;
@@ -384,7 +422,7 @@ if($("ideas")) $("ideas").innerHTML=ideas.map(i=>`<li style="min-height:0;paddin
  };
  const list=k=>items.filter(i=>i.k==k&&i.b==tab).sort((a,b)=>(a.t||0)-(b.t||0));
  const g=list("out").filter(i=>!i.deuda||i.ok),n=list("in");
- const dl=items.filter(i=>i.k=="out"&&i.deuda).sort((a,b)=>(a.ok-b.ok)||((b.f||0)-(a.f||0)));
+ const dl=items.filter(i=>i.k=="out"&&i.deuda&&!i.ok).sort((a,b)=>(a.t||0)-(b.t||0));
  $("deuBox").hidden=!dl.length;$("deuList").innerHTML=dl.map(row).join("");
  const more=(k,c,txt)=>`<li style="min-height:0;border:0"><button type="button" class="more" data-more="${k}">${verMas[k]?"Ocultar":txt+" ("+c+")"}</button></li>`;
  const gP=g.filter(i=>!i.ok),gD=g.filter(i=>i.ok);
@@ -542,7 +580,7 @@ $("frmD").addEventListener("submit",e=>{
 });
 document.addEventListener("click",async e=>{
  const t=e.target.closest("[data-dpm],[data-ded],[data-dco],[data-dbu],[data-v]");if(!t)return;
- if(t.dataset.v){for(const v of ["v1","v2"])$(v).hidden=v!=t.dataset.v;for(const b of document.querySelectorAll(".bnav button")){if(b==t)b.setAttribute("aria-current","page");else b.removeAttribute("aria-current")}window.scrollTo(0,0);return}
+ if(t.dataset.v){for(const v of ["v1","v2","v3"])$(v).hidden=v!=t.dataset.v;for(const b of document.querySelectorAll(".bnav button")){if(b==t)b.setAttribute("aria-current","page");else b.removeAttribute("aria-current")}window.scrollTo(0,0);return}
  const id=t.dataset.dpm||t.dataset.ded||t.dataset.dco||t.dataset.dbu,it=items.find(x=>x.id==id);if(!it)return;
  if(t.dataset.dpm){const p=proxPago(it.dia);upsert({...it,pm:it.pm==p.mes?null:p.mes});return}
  if(t.dataset.ded){openD(it);return}
@@ -649,6 +687,29 @@ document.addEventListener("click",e=>{const b=e.target.closest("[data-gm]");if(!
  $("movs").innerHTML=tg.length?tg.map(([n,v])=>`<div class="mv"><span>${esc(n)}<small>${Math.round(v/tot*100)}% del total</small></span><span class="m">${fmt(v)}</span></div>`).join("")+`<div class="mvt"><span>Total gastado</span><span>${fmt(tot)}</span></div>`:`<p class="empty">No hubo gastos pagados.</p>`;
  try{$("dlgM").showModal()}catch(x){$("dlgM").setAttribute("open","")}
 });
+/* cálculos */
+const vN=id=>num($(id).value)||0;
+function d360(a,b){return (b.getFullYear()-a.getFullYear())*360+(b.getMonth()-a.getMonth())*30+(Math.min(b.getDate(),30)-Math.min(a.getDate(),30))+1}
+const pd=v=>{if(!v)return null;const [y,m,d]=v.split("-").map(Number);return new Date(y,m-1,d)};
+const fila=(a,b,t)=>`<div${t?' class="t"':""}><span>${a}</span><b>${b}</b></div>`;
+function calcular(){
+ {const s=vN("pSal"),a=vN("pAux"),d=Math.min(180,vN("pDias")),base=s+a;
+  $("pRes").innerHTML=s?fila("Base (salario + auxilio)",fmt(base))+fila("Días",d)+fila("Tu prima",fmt(base*d/360),1):"Escribe tu salario para calcular.";}
+ {const s=vN("lSal"),a=vN("lAux"),i=pd($("lIni").value),f=pd($("lFin").value);
+  if(!s||!i||!f||f<i){$("lRes").innerHTML="Escribe tu salario y las fechas de inicio y fin.";}
+  else{const base=s+a,ini=new Date(Math.max(i,new Date(f.getFullYear(),0,1))),dC=d360(ini,f),
+   sem=new Date(Math.max(i,new Date(f.getFullYear(),f.getMonth()<6?0:6,1))),dP=d360(sem,f),dT=d360(i,f),
+   ces=base*dC/360,int=ces*dC*0.12/360,pri=$("lPri").value=="si"?0:base*dP/360,vac=Math.max(0,s*dT/720-vN("lVac")*s/30);
+   $("lRes").innerHTML=fila("Cesantías ("+dC+" días)",fmt(ces))+fila("Intereses de cesantías",fmt(int))+fila("Prima ("+dP+" días)",fmt(pri))+fila("Vacaciones",fmt(vac))+fila("Total aproximado",fmt(ces+int+pri+vac),1)+`<div style="font-size:12px;opacity:.8">Sin contar el último pago de salario ni descuentos.</div>`}}
+ {const P=vN("qMon"),r=(parseFloat(String($("qTasa").value).replace(",","."))||0)/100,n=Math.max(1,vN("qMes"));
+  if(!P){$("qRes").innerHTML="Escribe el valor del préstamo.";}
+  else{const c=r?P*r/(1-Math.pow(1+r,-n)):P/n,tot=c*n,ea=(Math.pow(1+r,12)-1)*100;
+   $("qRes").innerHTML=fila("Cuota mensual",fmt(c))+fila("Total que pagas",fmt(tot))+fila("Intereses",fmt(tot-P))+fila("Tasa al año (aprox.)",ea.toFixed(1).replace(".",",")+"%")+fila("Pagas de más",fmt(tot-P),1)}}
+}
+document.addEventListener("input",e=>{if(!e.target.closest("#v3"))return;if(e.target.classList.contains("cm")){const n=num(e.target.value);e.target.value=n!=null?n.toLocaleString("es-CO"):""}calcular()});
+document.addEventListener("change",e=>{if(e.target.closest("#v3"))calcular()});
+document.addEventListener("click",e=>{const b=e.target.closest("[data-ct]");if(!b)return;for(const x of document.querySelectorAll("[data-ct]")){x.setAttribute("aria-pressed",x==b);$(x.dataset.ct).hidden=x!=b}});
+calcular();
 /* nuevo mes */
 const MES=["enero","febrero","marzo","abril","mayo","junio","julio","agosto","septiembre","octubre","noviembre","diciembre"];
 function curYM(){const d=new Date();return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")}
