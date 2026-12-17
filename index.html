@@ -116,6 +116,10 @@ body:not(.hasA) .wCap{display:none}
 <p class="sub" style="margin-top:18px">Toca un gasto o ingreso para cambiar el valor o borrarlo. Toca el cuadrito para marcarlo como pagado. Agrega un ingreso solo cuando la plata ya te haya entrado.</p>
 </div>
 <div id="v2" hidden>
+<style>.tips{list-style:none;margin:10px 0 0;padding:0}.tips li{display:flex;gap:10px;align-items:flex-start;border:0;border-radius:12px;padding:10px 12px;margin:0 0 8px;min-height:0;font-size:15px;background:var(--card)}.tips i{flex:none;width:10px;height:10px;border-radius:50%;margin-top:6px}.tips .bad i{background:#eb5757}.tips .warn i{background:#f2994a}.tips .ok i{background:#27ae60}.tips .info i{background:#2f80ed}</style>
+<h2 style="margin-top:10px">Consejos</h2>
+<p class="sub" style="margin:0">Se actualizan solos con tus números.</p>
+<ul class="tips" id="tips"></ul>
 <style>
 .deu{border:1px solid var(--line);border-radius:16px;padding:14px;margin-top:12px}
 .deu .top{display:flex;justify-content:space-between;gap:10px;align-items:baseline}
@@ -393,6 +397,7 @@ function render(){
  $("tPagado").textContent=fmt(A.p);
  const al=[alerta(),...alertasDeuda()].filter(Boolean).join(" ");const ab=$("alerta");ab.hidden=!al;if(al){ab.textContent=al;ab.className="alerta"}
  renderDeudas();
+ $("tips").innerHTML=consejos().map(t=>`<li class="${t[0]}"><i></i><span>${t[1]}</span></li>`).join("");
  {const A0=sums();const ms=meses.slice().sort((a,b)=>String(a.ym).localeCompare(String(b.ym))).slice(-5).map(m=>({id:m.id,l:cap1(mesNom(m.ym,true)).slice(0,3)+" "+String(m.ym).slice(2,4),p:m.p||0}));
   ms.push({id:"",l:cap1(mesNom(cfg.mes||curYM(),true)).slice(0,3)+" (ahora)",p:A0.p});
   const mx=Math.max(1,...ms.map(m=>m.p));
@@ -687,6 +692,37 @@ document.addEventListener("click",e=>{const b=e.target.closest("[data-gm]");if(!
  $("movs").innerHTML=tg.length?tg.map(([n,v])=>`<div class="mv"><span>${esc(n)}<small>${Math.round(v/tot*100)}% del total</small></span><span class="m">${fmt(v)}</span></div>`).join("")+`<div class="mvt"><span>Total gastado</span><span>${fmt(tot)}</span></div>`:`<p class="empty">No hubo gastos pagados.</p>`;
  try{$("dlgM").showModal()}catch(x){$("dlgM").setAttribute("open","")}
 });
+/* consejos automáticos */
+function consejos(){
+ const T=[],A=sums(),tiene=A.e-A.p,pen=pendientes(),deb=pen.reduce((s,i)=>s+i.v,0);
+ const pct=A.e?Math.round(A.p/A.e*100):0;
+ if(!items.length)return [["info","Cuando anotes lo que te entra y tus gastos, aquí te salen consejos."]];
+ if(A.e){if(pct>=90)T.push(["bad",`Ya gastaste el <b>${pct}%</b> de lo que te entró este mes. Frena los gastos que no sean necesarios.`]);
+  else if(pct>=70)T.push(["warn",`Llevas gastado el <b>${pct}%</b> de lo que te entró. Vas bien, pero con cuidado.`]);
+  else T.push(["ok",`Llevas gastado el <b>${pct}%</b> de lo que te entró este mes. Vas bien.`]);}
+ if(deb>tiene)T.push(["bad",`Te faltan por pagar <b>${fmt(deb)}</b> y tienes <b>${fmt(tiene)}</b>. Te faltan <b>${fmt(deb-tiene)}</b>: decide qué gasto puede esperar.`]);
+ else if(deb)T.push(["info",`Después de pagar lo pendiente (<b>${fmt(deb)}</b>) te quedarían <b>${fmt(tiene-deb)}</b> libres.`]);
+ const dd=items.filter(i=>i.k=="out"&&i.deuda&&!i.ok).reduce((s,i)=>s+i.v,0);
+ if(dd)T.push(["warn",`Tienes <b>${fmt(dd)}</b> en deudas por pagar. Págalas primero: cobran intereses y los otros gastos no.`]);
+ for(const d of items.filter(i=>i.k=="debt"&&i.tasa&&i.saldo)){const r=d.tasa/100,a=plan(d.saldo,r,d.c),b=plan(d.saldo,r,d.c+100000);
+  if(!a)T.push(["bad",`Con la cuota actual, <b>${esc(d.n)}</b> nunca baja: solo pagas intereses. Súbele la cuota.`]);
+  else if(b&&a.int-b.int>0)T.push(["info",`Si abonas 100 mil más al mes a <b>${esc(d.n)}</b>, terminas ${a.n-b.n} meses antes y te ahorras <b>${fmt(a.int-b.int)}</b> en intereses.`]);}
+ const ah=items.find(i=>i.k=="out"&&!i.ok&&/ahorro/i.test(i.n));
+ if(ah)T.push(["info",`Separa primero el ahorro (<b>${fmt(ah.v)}</b>) apenas te entre la plata, antes de los demás gastos.`]);
+ const ult=meses.slice().sort((a,b)=>String(b.ym).localeCompare(String(a.ym)))[0];
+ if(ult&&ult.p){const dif=A.p-ult.p,pc=Math.round(dif/ult.p*100);
+  if(pc>=15)T.push(["warn",`Este mes llevas gastado <b>${pc}% más</b> que en ${mesNom(ult.ym,true)}.`]);
+  else if(pc<=-15)T.push(["ok",`Vas gastando <b>${-pc}% menos</b> que en ${mesNom(ult.ym,true)}. ¡Bien!`]);
+  const por=l=>{const o={};for(const i of (l||[]).filter(x=>x.k=="out"&&x.ok)){const k=i.n.replace(/ \(parte\)$/,"").replace(/^Abono /,"");o[k]=(o[k]||0)+i.v}return o};
+  const ah2=por(items),an=por(ult.items);let peor=null;for(const k in ah2){if(an[k]&&ah2[k]>an[k]*1.2&&(!peor||ah2[k]-an[k]>peor[1]))peor=[k,ah2[k]-an[k],Math.round((ah2[k]/an[k]-1)*100)]}
+  if(peor)T.push(["warn",`<b>${esc(peor[0])}</b> subió ${peor[2]}% frente al mes pasado (${fmt(peor[1])} más).`]);}
+ const fin=items.filter(i=>i.k=="out"&&i.b=="Quincena 30"&&!i.ok).reduce((s,i)=>s+i.v,0),llego30=items.some(i=>i.k=="in"&&i.b=="Quincena 30"&&i.ok);
+ if(fin&&!llego30)T.push(["info",`Para fin de mes necesitas <b>${fmt(fin)}</b> en tus gastos fijos.`]);
+ const o={};for(const i of items.filter(x=>x.k=="out"&&x.ok)){const k=i.n.replace(/ \(parte\)$/,"").replace(/^Abono /,"");o[k]=(o[k]||0)+i.v}
+ const top=Object.entries(o).sort((a,b)=>b[1]-a[1])[0];
+ if(top&&A.p)T.push(["info",`En lo que más se te ha ido la plata este mes es <b>${esc(top[0])}</b>: ${fmt(top[1])} (${Math.round(top[1]/A.p*100)}% de lo gastado).`]);
+ return T;
+}
 /* cálculos */
 const vN=id=>num($(id).value)||0;
 function d360(a,b){return (b.getFullYear()-a.getFullYear())*360+(b.getMonth()-a.getMonth())*30+(Math.min(b.getDate(),30)-Math.min(a.getDate(),30))+1}
