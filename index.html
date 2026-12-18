@@ -258,6 +258,7 @@ dialog input,dialog select{width:100%;font-size:17px;min-height:48px;border:1px 
       <label style="display:flex;gap:8px;align-items:center;border:1px solid var(--line);border-radius:12px;padding:0 12px;min-height:48px;margin:0"><input type="radio" name="pTipo" value="total" checked style="width:20px;height:20px;min-height:0"><span id="pL1">Pago total</span></label>
       <label style="display:flex;gap:8px;align-items:center;border:1px solid var(--line);border-radius:12px;padding:0 12px;min-height:48px;margin:0"><input type="radio" name="pTipo" value="abono" style="width:20px;height:20px;min-height:0"><span id="pL2">Abono</span></label>
     </div>
+    <div id="wDet"><label for="pDet">¿En qué lo gastaste? (opcional)</label><input id="pDet" autocomplete="off" placeholder="Ej.: queso" style="width:100%;font-size:17px;min-height:48px;border:1px solid var(--line);background:var(--card);border-radius:12px;padding:8px 12px;color:inherit"></div>
     <label for="pV">Valor que pagas</label><input id="pV" inputmode="numeric" autocomplete="off">
     <label for="pB">De qué plata sale</label><select id="pB"></select>
     <label for="pF">Fecha</label><input type="date" id="pF">
@@ -643,8 +644,8 @@ $("vCer").addEventListener("click",()=>{try{$("dlgV").close()}catch(x){$("dlgV")
 let pEd=null;
 function openPay(it){
  pEd=it;const D=!!it.deuda;$("pT").textContent=(D?"Pagar ":"Gasto: ")+it.n;$("pS").textContent=(D?"Debes ":"Tienes presupuestado ")+fmt(it.v)+".";$("pL1").textContent=D?"Pago total":"Todo";$("pL2").textContent=D?"Abono":"Una parte";
- document.querySelector('input[name=pTipo][value=total]').checked=true;
- $("pV").value=it.v.toLocaleString("es-CO");$("pV").readOnly=true;
+ document.querySelector('input[name=pTipo][value='+(D?'total':'abono')+']').checked=true;
+ $("pV").value=D?it.v.toLocaleString("es-CO"):"";$("pV").readOnly=D;$("pDet").value="";$("wDet").style.display=D?"none":"";setTimeout(()=>{if(!D)$("pV").focus()},80);
  const disp=BOLSAS.map(b=>({b,h:sums(b).e-sums(b).p})).filter(x=>x.h>0).sort((a,b)=>b.h-a.h);
  $("pB").innerHTML=(disp.length?disp:BOLSAS.map(b=>({b,h:0}))).map(x=>`<option value="${esc(x.b)}">${esc(lbl(x.b))}${x.h>0?" · tienes "+fmt(x.h):""}</option>`).join("");
  if(!it.deuda&&[...$("pB").options].some(o=>o.value==it.b))$("pB").value=it.b;
@@ -662,7 +663,7 @@ $("frmP").addEventListener("submit",e=>{
  if(!v){$("pV").focus();return}
  const it=pEd,file=$("pC").files[0];closeP();
  if(v>=it.v){const nx={...it,ok:true,b,f};upsert(nx);toast("Pagaste "+it.n+": "+fmt(nx.v)+".");subirComp(file,nx,"Pago total "+it.n);return}
- const nm=it.deuda?"Abono "+it.n:it.n+" (parte)";const ab={id:"a"+Date.now().toString(36),k:"out",n:nm,v,b,ok:true,f,t:Date.now()};
+ const det=$("pDet").value.trim();const nm=it.deuda?"Abono "+it.n:det?it.n+": "+det:it.n+" (parte)";const ab={id:"a"+Date.now().toString(36),k:"out",n:nm,g:it.n,v,b,ok:true,f,t:Date.now()};
  upsert(ab);upsert({...it,v:it.v-v});subirComp(file,ab,nm);
  toast(it.deuda?"Abonaste "+fmt(v)+" a "+it.n+". Te quedan "+fmt(it.v-v)+".":"Gastaste "+fmt(v)+" en "+it.n+". Te quedan "+fmt(it.v-v)+" para eso.");
 });
@@ -686,7 +687,7 @@ function reloj(){const d=new Date();$("reloj").innerHTML=esc(d.toLocaleDateStrin
 reloj();setInterval(reloj,30000);
 document.addEventListener("click",e=>{const b=e.target.closest("[data-gm]");if(!b)return;
  const m=b.dataset.gm?meses.find(x=>x.id==b.dataset.gm):null;const list=(m?m.items||[]:items).filter(i=>i.k=="out"&&i.ok);
- const por={};for(const i of list){const k=i.n.replace(/ \(parte\)$/,"").replace(/^Abono /,"");por[k]=(por[k]||0)+i.v}
+ const por={};for(const i of list){const k=(i.g||i.n.replace(/ \(parte\)$/,"").replace(/^Abono /,""));por[k]=(por[k]||0)+i.v}
  const tg=Object.entries(por).sort((a,b)=>b[1]-a[1]),tot=tg.reduce((s,x)=>s+x[1],0);
  $("mT").textContent="Gastos de "+cap1(mesNom(m?m.ym:(cfg.mes||curYM())));
  $("movs").innerHTML=tg.length?tg.map(([n,v])=>`<div class="mv"><span>${esc(n)}<small>${Math.round(v/tot*100)}% del total</small></span><span class="m">${fmt(v)}</span></div>`).join("")+`<div class="mvt"><span>Total gastado</span><span>${fmt(tot)}</span></div>`:`<p class="empty">No hubo gastos pagados.</p>`;
@@ -713,12 +714,12 @@ function consejos(){
  if(ult&&ult.p){const dif=A.p-ult.p,pc=Math.round(dif/ult.p*100);
   if(pc>=15)T.push(["warn",`Este mes llevas gastado <b>${pc}% más</b> que en ${mesNom(ult.ym,true)}.`]);
   else if(pc<=-15)T.push(["ok",`Vas gastando <b>${-pc}% menos</b> que en ${mesNom(ult.ym,true)}. ¡Bien!`]);
-  const por=l=>{const o={};for(const i of (l||[]).filter(x=>x.k=="out"&&x.ok)){const k=i.n.replace(/ \(parte\)$/,"").replace(/^Abono /,"");o[k]=(o[k]||0)+i.v}return o};
+  const por=l=>{const o={};for(const i of (l||[]).filter(x=>x.k=="out"&&x.ok)){const k=(i.g||i.n.replace(/ \(parte\)$/,"").replace(/^Abono /,""));o[k]=(o[k]||0)+i.v}return o};
   const ah2=por(items),an=por(ult.items);let peor=null;for(const k in ah2){if(an[k]&&ah2[k]>an[k]*1.2&&(!peor||ah2[k]-an[k]>peor[1]))peor=[k,ah2[k]-an[k],Math.round((ah2[k]/an[k]-1)*100)]}
   if(peor)T.push(["warn",`<b>${esc(peor[0])}</b> subió ${peor[2]}% frente al mes pasado (${fmt(peor[1])} más).`]);}
  const fin=items.filter(i=>i.k=="out"&&i.b=="Quincena 30"&&!i.ok).reduce((s,i)=>s+i.v,0),llego30=items.some(i=>i.k=="in"&&i.b=="Quincena 30"&&i.ok);
  if(fin&&!llego30)T.push(["info",`Para fin de mes necesitas <b>${fmt(fin)}</b> en tus gastos fijos.`]);
- const o={};for(const i of items.filter(x=>x.k=="out"&&x.ok)){const k=i.n.replace(/ \(parte\)$/,"").replace(/^Abono /,"");o[k]=(o[k]||0)+i.v}
+ const o={};for(const i of items.filter(x=>x.k=="out"&&x.ok)){const k=(i.g||i.n.replace(/ \(parte\)$/,"").replace(/^Abono /,""));o[k]=(o[k]||0)+i.v}
  const top=Object.entries(o).sort((a,b)=>b[1]-a[1])[0];
  if(top&&A.p)T.push(["info",`En lo que más se te ha ido la plata este mes es <b>${esc(top[0])}</b>: ${fmt(top[1])} (${Math.round(top[1]/A.p*100)}% de lo gastado).`]);
  return T;
@@ -761,7 +762,7 @@ function planMes(){
  for(const b of FIJAS){
   for(const i of items.filter(x=>x.k=="in"&&x.b==b&&!/^Saldo que quedó/.test(x.n)))nuevos.push({k:"in",n:i.n,v:entra(i),r:null,b,ok:false,t:i.t||t++});
   for(const i of items.filter(x=>x.k=="out"&&x.b==b&&!x.deuda&&!/ \(parte\)$/.test(x.n))){
-   const parts=items.filter(x=>x.k=="out"&&x.b==b&&x.n==i.n+" (parte)").reduce((s,x)=>s+x.v,0);
+   const parts=items.filter(x=>x.k=="out"&&x.b==b&&(x.g==i.n&&x.id!=i.id||x.n==i.n+" (parte)")).reduce((s,x)=>s+x.v,0);
    const base=i.base!=null?i.base:i.v+parts,sob=i.ok?0:i.v;
    nuevos.push({k:"out",n:i.n,v:base+sob,base,sob,b,ok:false,t:i.t||t++});
   }
