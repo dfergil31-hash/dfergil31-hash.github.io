@@ -434,9 +434,12 @@ if($("ideas")) $("ideas").innerHTML=ideas.map(i=>`<li style="min-height:0;paddin
   ${ab?`<div style="padding:0 12px 12px">${hs.length?`<ul style="list-style:none;margin:0 0 8px;padding:0;font-size:14px">${hs.map(x=>`<li style="display:flex;justify-content:space-between;min-height:0;padding:6px 0;border-bottom:1px dashed var(--line)"><span>${esc(x.n==i.n+" (parte)"?"Gasto":x.n.replace(i.n+": ",""))} <small style="color:var(--mute)">${esc(fcorta(x.f))}</small></span><b>${fmt(x.v)}</b></li>`).join("")}</ul>`:`<p class="empty" style="margin:0 0 8px">Aún no has gastado de aquí.</p>`}
   <div style="display:flex;gap:8px">${i.ok?"":`<button type="button" class="lleg" data-pay="${esc(i.id)}" style="flex:1">Gasté de aquí</button>`}<button type="button" class="more" data-ed="${esc(i.id)}" style="flex:1">${i.ok?"Ver":"Editar"}</button>${!i.ok&&(!i.ap||!hs.length)?`<button type="button" class="more" data-apt="${esc(i.id)}" style="flex:1">${i.ap?"Sacar":"Apartar"}</button>`:""}</div></div>`:""}</li>`};
  const list=k=>items.filter(i=>i.k==k&&i.b==tab).sort((a,b)=>(a.t||0)-(b.t||0));
- const esDe=(x,i)=>x.k=="out"&&x.ok&&x.b==i.b&&x.id!=i.id&&!x.deuda&&!/^Abono /.test(x.n)&&(x.g==i.n||!x.g&&(x.n==i.n+" (parte)"||x.n.startsWith(i.n+": ")));
+ const nomP=x=>x.g||(/ \(parte\)$/.test(x.n)?x.n.replace(/ \(parte\)$/,""):/: /.test(x.n)?x.n.split(": ")[0]:null);
+ const PADS=items.filter(i=>i.k=="out"&&!i.deuda&&!i.g&&!(i.ok&&/: |\(parte\)$/.test(i.n))).sort((a,b)=>(a.t||0)-(b.t||0));
+ const padreDe=x=>{if(x.k!="out"||!x.ok||x.deuda||/^Abono /.test(x.n))return null;if(x.gid)return PADS.find(p=>p.id==x.gid)||null;const n=nomP(x);if(!n)return null;const c=PADS.filter(p=>p.n==n&&p.id!=x.id);return c.find(p=>p.b==x.b)||c[0]||null};
+ const esDe=(x,i)=>{const p=padreDe(x);return !!p&&p.id==i.id};
  const padres=new Set(items.filter(i=>i.k=="out"&&!i.deuda&&!i.g).map(i=>i.b+"|"+i.n));
- const esHijo=i=>!/^Abono /.test(i.n)&&(i.g?padres.has(i.b+"|"+i.g):i.ok&&(/ \(parte\)$/.test(i.n)&&padres.has(i.b+"|"+i.n.replace(/ \(parte\)$/,""))||/: /.test(i.n)&&padres.has(i.b+"|"+i.n.split(": ")[0])));
+ const esHijo=i=>!!padreDe(i);
  const g=list("out").filter(i=>(!i.deuda||i.ok)&&!esHijo(i)),n=list("in");
  const dl=items.filter(i=>i.k=="out"&&i.deuda&&!i.ok).sort((a,b)=>(a.t||0)-(b.t||0));
  $("deuBox").hidden=!dl.length;$("deuList").innerHTML=dl.map(row).join("");
@@ -679,7 +682,7 @@ $("frmP").addEventListener("submit",e=>{
  if(!v){$("pV").focus();return}
  const it=pEd,file=$("pC").files[0];closeP();
  if(v>=it.v){const nx={...it,ok:true,b,f};upsert(nx);toast("Pagaste "+it.n+": "+fmt(nx.v)+".");subirComp(file,nx,"Pago total "+it.n);return}
- const det=$("pDet").value.trim();const nm=it.deuda?"Abono "+it.n:det?it.n+": "+det:it.n+" (parte)";const ab={id:"a"+Date.now().toString(36),k:"out",n:nm,g:it.n,v,b,ok:true,f,t:Date.now()};
+ const det=$("pDet").value.trim();const nm=it.deuda?"Abono "+it.n:det?it.n+": "+det:it.n+" (parte)";const ab={id:"a"+Date.now().toString(36),k:"out",n:nm,g:it.n,gid:it.id,v,b,ok:true,f,t:Date.now()};
  upsert(ab);upsert({...it,v:it.v-v});subirComp(file,ab,nm);
  toast(it.deuda?"Abonaste "+fmt(v)+" a "+it.n+". Te quedan "+fmt(it.v-v)+".":"Gastaste "+fmt(v)+" en "+it.n+". Te quedan "+fmt(it.v-v)+" para eso.");
 });
