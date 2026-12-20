@@ -71,6 +71,7 @@ h1{font-size:34px;line-height:1.05;margin:8px 0 4px;font-weight:800}
 .toast.bad{background:#b3261e;color:#fff}
 </style>
 <div id="alerta" class="alerta" hidden></div>
+<section id="impBox" style="margin-top:16px;border:2px solid #f2994a;border-radius:16px;padding:6px 14px 10px;background:rgba(242,153,74,.07)"></section>
 <section id="deuBox" hidden style="margin-top:16px;border:2px solid var(--ink);border-radius:16px;padding:6px 14px 4px"><h2 style="margin:8px 0 0;font-size:18px">Deudas por pagar</h2><p class="sub" style="margin:2px 0 0">No importa de qué plata salga: lo importante es pagarla.</p><ul id="deuList"></ul></section>
 <div id="toast" class="toast" role="status" hidden></div>
 
@@ -397,7 +398,7 @@ function render(){
  $("tGastos").textContent=fmt(items.filter(i=>i.k=="out"&&i.deuda&&!i.ok).reduce((s,i)=>s+i.v,0)+items.filter(i=>i.k=="debt").reduce((s,i)=>s+(i.saldo||0),0));
  $("tPagado").textContent=fmt(A.p);
  const al=[alerta(),...alertasDeuda()].filter(Boolean).join(" ");const ab=$("alerta");ab.hidden=!al;if(al){ab.textContent=al;ab.className="alerta"}
- renderDeudas();
+ renderDeudas();renderImp();
  $("tips").innerHTML=consejos().map(t=>`<li class="${t[0]}"><i></i><span>${t[1]}</span></li>`).join("");
  {const A0=sums();const ms=meses.slice().sort((a,b)=>String(a.ym).localeCompare(String(b.ym))).slice(-5).map(m=>({id:m.id,l:cap1(mesNom(m.ym,true)).slice(0,3)+" "+String(m.ym).slice(2,4),p:m.p||0}));
   ms.push({id:"",l:cap1(mesNom(cfg.mes||curYM(),true)).slice(0,3)+" (ahora)",p:A0.p});
@@ -440,7 +441,7 @@ if($("ideas")) $("ideas").innerHTML=ideas.map(i=>`<li style="min-height:0;paddin
  const esDe=(x,i)=>{const p=padreDe(x);return !!p&&p.id==i.id};
  const padres=new Set(items.filter(i=>i.k=="out"&&!i.deuda&&!i.g).map(i=>i.b+"|"+i.n));
  const esHijo=i=>!!padreDe(i);
- const g=list("out").filter(i=>(!i.deuda||i.ok)&&!esHijo(i)),n=list("in");
+ const impP=items.find(x=>x.k=="out"&&x.imp);const g=list("out").filter(i=>(!i.deuda||i.ok)&&!esHijo(i)&&!i.imp&&!(impP&&(i.gid==impP.id||!i.gid&&i.g==impP.n))),n=list("in");
  const dl=items.filter(i=>i.k=="out"&&i.deuda&&!i.ok).sort((a,b)=>(a.t||0)-(b.t||0));
  $("deuBox").hidden=!dl.length;$("deuList").innerHTML=dl.map(row).join("");
  const more=(k,c,txt)=>`<li style="min-height:0;border:0"><button type="button" class="more" data-more="${k}">${verMas[k]?"Ocultar":txt+" ("+c+")"}</button></li>`;
@@ -453,6 +454,20 @@ if($("ideas")) $("ideas").innerHTML=ideas.map(i=>`<li style="min-height:0;paddin
  $("ingresos").innerHTML=n.length?nP.map(row).join("")+nShow.map(row).join("")+(nOld.length?(verMas.i?nOld.map(row).join(""):"")+more("i",nOld.length,"Ver anteriores"):""):`<li class="empty">Sin ingresos en esta bolsa.</li>`;
 }
 
+
+/* imprevistos */
+let impAb=false;
+function renderImp(){const it=items.find(x=>x.k=="out"&&x.imp);const el=$("impBox");if(!el)return;
+ if(!it){el.innerHTML=`<h2 style="margin:8px 0 2px;font-size:18px">⚡ Imprevistos</h2><p class="sub" style="margin:0 0 8px">Para lo que no estaba en el plan (un regalo, una salida, un antojo).</p><button type="button" class="lleg" id="impNew" style="width:100%">Crear bolsa de imprevistos</button>`;return}
+ const hs=items.filter(x=>x.k=="out"&&x.ok&&(x.gid==it.id||!x.gid&&x.g==it.n)&&x.id!=it.id).sort((a,b)=>(b.f||0)-(a.f||0));
+ const gs=hs.reduce((a,x)=>a+x.v,0)+(it.ok?it.v:0),q=it.ok?0:it.v,tot=gs+q,pc=tot?Math.min(100,gs/tot*100):0;
+ el.innerHTML=`<button type="button" class="main" id="impTg" style="width:100%;padding:8px 0"><span class="n"><span style="font-size:18px;font-weight:800">${impAb?"▾":"▸"} ⚡ Imprevistos</span><small>Gastado ${fmt(gs)} de ${fmt(tot)} · Quedan <b style="color:${q<=0?"var(--bad)":"var(--ink)"}">${fmt(q)}</b></small></span><span class="v">${fmt(q)}</span></button>
+ <div class="bar${q<=0?" over":""}" style="height:6px;margin:2px 0 10px"><i style="width:${pc}%"></i></div>
+ ${impAb?(hs.length?`<ul style="list-style:none;margin:0 0 8px;padding:0;font-size:14px">${hs.map(x=>`<li style="display:flex;justify-content:space-between;min-height:0;padding:6px 0;border-bottom:1px dashed var(--line)"><span>${esc(x.n.replace(it.n+": ",""))} <small style="color:var(--mute)">${esc(fcorta(x.f))}</small></span><b>${fmt(x.v)}</b></li>`).join("")}</ul>`:`<p class="empty" style="margin:0 0 8px">Aún no has anotado imprevistos.</p>`):""}
+ <div style="display:flex;gap:8px">${it.ok?"":`<button type="button" class="lleg" data-pay="${esc(it.id)}" style="flex:2">+ Anotar imprevisto</button>`}<button type="button" class="more" data-ed="${esc(it.id)}" style="flex:1">${it.ok?"Ver":"Cambiar monto"}</button></div>`}
+document.addEventListener("click",e=>{if(e.target.closest("#impTg")){impAb=!impAb;renderImp();return}
+ if(e.target.closest("#impNew")){const r=prompt("¿Cuánto quieres tener para imprevistos este mes?","100.000");const v=num(r||"");if(!v)return;
+  upsert({id:"imp"+Date.now().toString(36),k:"out",n:"Imprevistos",v,base:v,b:cfg.pago=="mensual"?"Quincena 30":tab=="Quincena 30"?"Quincena 30":"Quincena",imp:true,ok:false,t:Date.now()});toast("Listo, tienes "+fmt(v)+" para imprevistos.")}});
 /* guardar */
 function saveLocal(){try{localStorage.setItem(KEY,JSON.stringify(items))}catch(e){}}
 async function put(it){
@@ -661,7 +676,7 @@ let pEd=null;
 function openPay(it){
  pEd=it;const D=!!it.deuda;$("pT").textContent=(D?"Pagar ":"Gasto: ")+it.n;$("pS").textContent=(D?"Debes ":"Tienes presupuestado ")+fmt(it.v)+".";$("pL1").textContent=D?"Pago total":"Todo";$("pL2").textContent=D?"Abono":"Una parte";
  document.querySelector('input[name=pTipo][value='+(D?'total':'abono')+']').checked=true;
- $("pV").value=D?it.v.toLocaleString("es-CO"):"";$("pV").readOnly=D;$("pDet").value="";$("wDet").style.display=D?"none":"";setTimeout(()=>{if(!D)$("pV").focus()},80);
+ $("pV").value=D?it.v.toLocaleString("es-CO"):"";$("pV").readOnly=D;$("pDet").value="";$("pDet").placeholder=it.imp?"Ej: regalo para mi ahijada":$("pDet").placeholder;$("wDet").style.display=D?"none":"";setTimeout(()=>{if(!D)$("pV").focus()},80);
  const disp=BOLSAS.map(b=>({b,h:sums(b).e-sums(b).p})).filter(x=>x.h>0).sort((a,b)=>b.h-a.h);
  $("pB").innerHTML=(disp.length?disp:BOLSAS.map(b=>({b,h:0}))).map(x=>`<option value="${esc(x.b)}">${esc(lbl(x.b))}${x.h>0?" · tienes "+fmt(x.h):""}</option>`).join("");
  if(!it.deuda&&[...$("pB").options].some(o=>o.value==it.b))$("pB").value=it.b;
@@ -783,7 +798,7 @@ function planMes(){
   for(const i of items.filter(x=>x.k=="out"&&x.b==b&&!x.deuda&&!x.g&&!(x.ok&&/: /.test(x.n))&&!/ \(parte\)$/.test(x.n))){
    const parts=items.filter(x=>x.k=="out"&&x.b==b&&(x.g==i.n&&x.id!=i.id||x.n==i.n+" (parte)")).reduce((s,x)=>s+x.v,0);
    const base=i.base!=null?i.base:i.v+parts,sob=i.ok?0:i.v;
-   nuevos.push({k:"out",n:i.n,v:base+sob,base,sob,b,ok:false,t:i.t||t++});
+   nuevos.push({k:"out",n:i.n,v:i.imp?base:base+sob,base,sob:i.imp?0:sob,b,ok:false,t:i.t||t++,...(i.imp?{imp:true}:{}),...(i.ap?{ap:true}:{})});
   }
  }
  for(const i of items){if(i.k=="debt"||(i.k=="out"&&i.deuda&&!i.ok)||(i.k=="in"&&!i.ok&&!FIJAS.includes(i.b)))keep.add(i.id)}
