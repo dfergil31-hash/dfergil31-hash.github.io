@@ -72,6 +72,7 @@ h1{font-size:34px;line-height:1.05;margin:8px 0 4px;font-weight:800}
 </style>
 <div id="alerta" class="alerta" hidden></div>
 <section id="impBox" style="margin-top:16px;border:2px solid #f2994a;border-radius:16px;padding:6px 14px 10px;background:rgba(242,153,74,.07)"></section>
+<button type="button" id="ahoBtn" style="margin-top:16px;width:100%;display:flex;justify-content:space-between;align-items:center;border:2px solid #27ae60;border-radius:16px;padding:12px 14px;background:rgba(39,174,96,.07);font:inherit;color:inherit;text-align:left"></button>
 <section id="deuBox" hidden style="margin-top:16px;border:2px solid var(--ink);border-radius:16px;padding:6px 14px 4px"><h2 style="margin:8px 0 0;font-size:18px">Deudas por pagar</h2><p class="sub" style="margin:2px 0 0">No importa de qué plata salga: lo importante es pagarla.</p><ul id="deuList"></ul></section>
 <div id="toast" class="toast" role="status" hidden></div>
 
@@ -228,6 +229,7 @@ dialog input,dialog select{width:100%;font-size:17px;min-height:48px;border:1px 
 .acts .del{flex:none;color:var(--bad);padding:0 14px}
 .hint{font-size:13px;color:var(--mute);margin:4px 0 0}
 </style>
+<dialog id="dlgA" style="width:min(440px,96vw);max-height:92vh;padding:0;border:0;border-radius:18px;background:var(--bg,#faf8f3)"><div id="ahoC" style="padding:14px 14px 18px"></div></dialog>
 <dialog id="dlgM">
   <h3 id="mT">Movimientos</h3>
   <style>.mv{display:flex;justify-content:space-between;gap:10px;border-bottom:1px solid var(--line);padding:10px 0;align-items:center}.mv small{display:block;color:var(--mute);font-size:13px}.mv .p{color:var(--ok);font-weight:800;white-space:nowrap}.mv .m{color:var(--bad);font-weight:800;white-space:nowrap}.mvt{display:flex;justify-content:space-between;font-weight:800;font-size:18px;padding:12px 0 0}</style>
@@ -398,7 +400,7 @@ function render(){
  $("tGastos").textContent=fmt(items.filter(i=>i.k=="out"&&i.deuda&&!i.ok).reduce((s,i)=>s+i.v,0)+items.filter(i=>i.k=="debt").reduce((s,i)=>s+(i.saldo||0),0));
  $("tPagado").textContent=fmt(A.p);
  const al=[alerta(),...alertasDeuda()].filter(Boolean).join(" ");const ab=$("alerta");ab.hidden=!al;if(al){ab.textContent=al;ab.className="alerta"}
- renderDeudas();renderImp();
+ renderDeudas();renderImp();renderAhoBtn();
  $("tips").innerHTML=consejos().map(t=>`<li class="${t[0]}"><i></i><span>${t[1]}</span></li>`).join("");
  {const A0=sums();const ms=meses.slice().sort((a,b)=>String(a.ym).localeCompare(String(b.ym))).slice(-5).map(m=>({id:m.id,l:cap1(mesNom(m.ym,true)).slice(0,3)+" "+String(m.ym).slice(2,4),p:m.p||0}));
   ms.push({id:"",l:cap1(mesNom(cfg.mes||curYM(),true)).slice(0,3)+" (ahora)",p:A0.p});
@@ -456,7 +458,7 @@ if($("ideas")) $("ideas").innerHTML=ideas.map(i=>`<li style="min-height:0;paddin
 
 
 /* imprevistos */
-let impAb=false;
+let impAb=false;let ahos=[],amovs=[],ahoAb={};
 function renderImp(){const it=items.find(x=>x.k=="out"&&x.imp);const el=$("impBox");if(!el)return;
  if(!it){el.innerHTML=`<h2 style="margin:8px 0 2px;font-size:18px">⚡ Imprevistos</h2><p class="sub" style="margin:0 0 8px">Para lo que no estaba en el plan (un regalo, una salida, un antojo).</p><button type="button" class="lleg" id="impNew" style="width:100%">Crear bolsa de imprevistos</button>`;return}
  const hs=items.filter(x=>x.k=="out"&&x.ok&&(x.gid==it.id||!x.gid&&x.g==it.n)&&x.id!=it.id).sort((a,b)=>(b.f||0)-(a.f||0));
@@ -468,6 +470,46 @@ function renderImp(){const it=items.find(x=>x.k=="out"&&x.imp);const el=$("impBo
 document.addEventListener("click",e=>{if(e.target.closest("#impTg")){impAb=!impAb;renderImp();return}
  if(e.target.closest("#impNew")){const r=prompt("¿Cuánto quieres tener para imprevistos este mes?","100.000");const v=num(r||"");if(!v)return;
   upsert({id:"imp"+Date.now().toString(36),k:"out",n:"Imprevistos",v,base:v,b:cfg.pago=="mensual"?"Quincena 30":tab=="Quincena 30"?"Quincena 30":"Quincena",imp:true,ok:false,t:Date.now()});toast("Listo, tienes "+fmt(v)+" para imprevistos.")}});
+
+/* ahorros */
+const ahoSaldo=a=>amovs.filter(m=>m.a==a.id).reduce((s,m)=>s+(m.tipo=="dep"||m.tipo=="dev"?m.v:-m.v),0);
+const ahoPres=()=>amovs.filter(m=>m.tipo=="pres").map(m=>({...m,falta:m.v-amovs.filter(d=>d.tipo=="dev"&&d.L==m.id).reduce((s,d)=>s+d.v,0)})).filter(m=>m.falta>0);
+function renderAhoBtn(){const b=$("ahoBtn");if(!b)return;const disp=ahos.reduce((s,a)=>s+ahoSaldo(a),0),pr=ahoPres().reduce((s,m)=>s+m.falta,0);
+ b.innerHTML=`<span><b style="font-size:18px">🐷 Ahorros</b><small style="display:block;color:var(--mute)">${ahos.length?`Disponible ${fmt(disp)}${pr?" · Prestado "+fmt(pr):""}`:"Tu plata guardada, aparte del día a día"}</small></span><b style="font-size:18px">${fmt(disp+pr)} ›</b>`}
+const ICO={"Moto":"🏍️","Emergencias":"🚨","Metas":"🎯"},COL=["#2f80ed","#eb5757","#27ae60","#9b51e0","#00a8a8","#f2994a"];
+function renderAho(){const pres=ahoPres(),disp=ahos.reduce((s,a)=>s+ahoSaldo(a),0),pr=pres.reduce((s,m)=>s+m.falta,0);
+ const fila=(a,ix)=>{const sd=ahoSaldo(a),ms=amovs.filter(m=>m.a==a.id).sort((x,y)=>(y.f||0)-(x.f||0)),pa=pres.filter(m=>m.a==a.id).reduce((s,m)=>s+m.falta,0),ab=!!ahoAb[a.id],col=COL[ix%COL.length];
+  const tx={dep:"Guardé",ret:"Saqué",pres:"Le presté a",dev:"Me devolvió"};
+  return `<div style="background:#fff;border:${ab?"2px solid "+col:"1px solid var(--line)"};border-radius:16px;padding:12px 14px;margin:10px 0"><button type="button" data-aho="${esc(a.id)}" style="all:unset;display:block;width:100%;cursor:pointer"><div style="display:flex;justify-content:space-between;align-items:center"><b style="font-size:17px">${ab?"▾":"▸"} ${a.ico||ICO[a.n]||"💰"} ${esc(a.n)}</b><b style="font-size:17px">${fmt(sd)}</b></div><div style="color:var(--mute);font-size:13px;margin-top:2px">${pa?"Prestado "+fmt(pa)+" · ":""}${esc(a.d||"")}</div><div style="height:6px;background:#eee;border-radius:9px;margin-top:8px"><i style="display:block;height:100%;border-radius:9px;width:${sd+pa>0?Math.max(4,sd/(sd+pa)*100):0}%;background:${col}"></i></div></button>
+  ${ab?`<div style="margin-top:8px">${ms.length?ms.map(m=>`<div style="display:flex;justify-content:space-between;font-size:14px;padding:6px 0;border-bottom:1px dashed var(--line)"><span>${tx[m.tipo]}${m.n?" "+esc(m.n):""} <small style="color:var(--mute)">${esc(fcorta(m.f))}</small></span><b style="color:${m.tipo=="dep"||m.tipo=="dev"?"#27ae60":"var(--bad)"}">${m.tipo=="dep"||m.tipo=="dev"?"+":"−"}${fmt(m.v)}</b></div>`).join(""):`<p style="color:var(--mute);margin:4px 0">Aún no hay movimientos.</p>`}
+  <div style="display:flex;gap:6px;margin-top:10px"><button type="button" class="lleg" data-adep="${esc(a.id)}" style="flex:1">+ Guardar</button><button type="button" class="lleg" data-aret="${esc(a.id)}" style="flex:1;background:#f1ede3;color:var(--ink)">Sacar</button><button type="button" class="lleg" data-apres="${esc(a.id)}" style="flex:1;background:#f1ede3;color:var(--ink)">Prestar</button></div>
+  ${!ms.length?`<button type="button" class="more" data-adel="${esc(a.id)}" style="color:var(--bad)">Borrar bolsita</button>`:""}</div>`:""}</div>`};
+ $("ahoC").innerHTML=`<div style="display:flex;justify-content:space-between;align-items:center"><b style="font-size:22px">🐷 Mis ahorros</b><button type="button" id="ahoX" class="more" style="font-size:16px">Cerrar</button></div>
+ <div style="background:var(--y,#f2c94c);border-radius:18px;padding:16px;margin-top:10px"><small style="opacity:.8">Total de tus ahorros</small><div style="font-size:32px;font-weight:800;margin:2px 0 10px">${fmt(disp+pr)}</div><div style="display:grid;grid-template-columns:1fr 1fr;gap:8px"><div style="background:rgba(255,255,255,.55);border-radius:12px;padding:8px;font-size:12px">Disponible<b style="display:block;font-size:16px">${fmt(disp)}</b></div><div style="background:rgba(255,255,255,.55);border-radius:12px;padding:8px;font-size:12px">Prestado<b style="display:block;font-size:16px">${fmt(pr)}</b></div></div></div>
+ ${ahos.map(fila).join("")}
+ ${pres.length?`<div style="background:#fff4e5;border:2px solid #f2994a;border-radius:16px;padding:12px 14px;margin:10px 0"><div style="display:flex;justify-content:space-between"><b style="font-size:17px">🤝 Te deben</b><b style="font-size:17px">${fmt(pr)}</b></div>${pres.map(m=>{const a=ahos.find(x=>x.id==m.a);return `<div style="display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-top:1px dashed #f2c99a"><span>${esc(m.n||"Alguien")} <b>${fmt(m.falta)}</b><small style="display:block;color:var(--mute)">de ${esc(a?a.n:"ahorro")} · ${esc(fcorta(m.f))}</small></span><button type="button" class="lleg" data-adev="${esc(m.id)}" style="background:var(--ink);color:#fff">Me pagó</button></div>`}).join("")}</div>`:""}
+ <button type="button" id="ahoNew" style="width:100%;margin-top:6px;border:2px dashed var(--line);border-radius:16px;padding:12px;background:none;font:inherit;font-weight:700;color:var(--mute)">+ Nueva bolsita de ahorro</button>
+ <p style="color:var(--mute);font-size:12px;margin:10px 2px 0">Tus ahorros van aparte de “Plata que tienes ahora”. Si al guardar dices que sale de tu plata, se descuenta de allá.</p>`}
+const pidV=(t,d)=>{const r=prompt(t,d||"");if(r==null)return null;const v=num(r);if(!v){toast("Pon un valor válido.");return null}return v};
+const ahoMov=m=>{const x={id:"am"+Date.now().toString(36)+Math.random().toString(36).slice(2,5),k:"amov",f:Date.now(),t:Date.now(),...m};amovs.push(x);put(x);renderAho();renderAhoBtn()};
+function abrirAho(){
+ if(!ahos.length){const t=Date.now();[["Moto","SOAT, tecnomecánica y mantenimiento"],["Emergencias","Para lo que salga grave"],["Metas","Para algo grande que quieras más adelante"]].forEach(([n,d],i)=>{const a={id:"ah"+(t+i).toString(36),k:"aho",n,d,t:t+i};ahos.push(a);put(a)})}
+ renderAho();try{$("dlgA").showModal()}catch(e){$("dlgA").setAttribute("open","")}}
+document.addEventListener("click",e=>{const g=s=>e.target.closest(s);let b;
+ if(g("#ahoBtn"))return abrirAho();
+ if(g("#ahoX")){try{$("dlgA").close()}catch(x){$("dlgA").removeAttribute("open")}return}
+ if(b=g("[data-aho]")){ahoAb[b.dataset.aho]=!ahoAb[b.dataset.aho];return renderAho()}
+ if(g("#ahoNew")){const n=(prompt("Nombre de la nueva bolsita (ej: Navidad, Salida, Computador):")||"").trim();if(!n)return;const a={id:"ah"+Date.now().toString(36),k:"aho",n,d:"",t:Date.now()};ahos.push(a);ahoAb[a.id]=true;put(a);renderAho();return}
+ if(b=g("[data-adel]")){const a=ahos.find(x=>x.id==b.dataset.adel);if(a&&confirm("¿Borrar la bolsita "+a.n+"?")){ahos=ahos.filter(x=>x!==a);del(a.id);renderAho();renderAhoBtn()}return}
+ if(b=g("[data-adep]")){const a=ahos.find(x=>x.id==b.dataset.adep);const v=pidV("¿Cuánto guardas en "+a.n+"?");if(!v)return;
+  const sale=confirm("¿Esa plata sale de tu “Plata que tienes ahora”?\n\nAceptar = sí, descuéntala de allá.\nCancelar = no, ya la tenía aparte.");
+  ahoMov({a:a.id,tipo:"dep",v});
+  if(sale){const disp=BOLSAS.map(x=>({b:x,h:sums(x).e-sums(x).p})).filter(x=>x.h>0).sort((x,y)=>y.h-x.h);const bb=(disp.find(x=>x.b==tab)||disp[0]||{b:tab}).b;upsert({id:"o"+Date.now().toString(36),k:"out",n:"Ahorro: "+a.n,v,b:bb,ok:true,f:Date.now(),t:Date.now()})}
+  toast("Guardaste "+fmt(v)+" en "+a.n+".");return}
+ if(b=g("[data-aret]")){const a=ahos.find(x=>x.id==b.dataset.aret);const v=pidV("¿Cuánto sacas de "+a.n+"? (tienes "+fmt(ahoSaldo(a))+")");if(!v)return;const n=(prompt("¿Para qué? (ej: SOAT)")||"").trim();ahoMov({a:a.id,tipo:"ret",v,n:n?"para "+n:""});toast("Sacaste "+fmt(v)+" de "+a.n+".");return}
+ if(b=g("[data-apres]")){const a=ahos.find(x=>x.id==b.dataset.apres);const n=(prompt("¿A quién le prestas?")||"").trim();if(!n)return;const v=pidV("¿Cuánto le prestas a "+n+"? (tienes "+fmt(ahoSaldo(a))+" en "+a.n+")");if(!v)return;ahoMov({a:a.id,tipo:"pres",v,n});toast("Quedó anotado: "+n+" te debe "+fmt(v)+".");return}
+ if(b=g("[data-adev]")){const m=ahoPres().find(x=>x.id==b.dataset.adev);if(!m)return;const v=pidV("¿Cuánto te pagó "+(m.n||"")+"? (te debe "+fmt(m.falta)+")",m.falta.toLocaleString("es-CO"));if(!v)return;ahoMov({a:m.a,tipo:"dev",v:Math.min(v,m.falta),n:m.n,L:m.id});toast(v>=m.falta?(m.n||"")+" ya te pagó todo.":"Abonó "+fmt(v)+". Falta "+fmt(m.falta-v)+".");return}
+});
 /* guardar */
 function saveLocal(){try{localStorage.setItem(KEY,JSON.stringify(items))}catch(e){}}
 async function put(it){
@@ -892,7 +934,7 @@ let unsub=null;
    const all=snap.docs.map(d=>({id:d.id,...d.data()}));
    const c=all.find(x=>x.id=="cfg");cfg=c||{};if(c&&document.activeElement!=$("nota"))$("nota").value=c.nota||"";
    meses=all.filter(x=>x.k=="mes").sort((a,b)=>(b.t||0)-(a.t||0));
-   items=all.filter(x=>x.k=="in"||x.k=="out"||x.k=="debt");caps=all.filter(x=>x.k=="img").sort((a,b)=>(b.t||0)-(a.t||0));
+   items=all.filter(x=>x.k=="in"||x.k=="out"||x.k=="debt");ahos=all.filter(x=>x.k=="aho").sort((a,b)=>(a.t||0)-(b.t||0));amovs=all.filter(x=>x.k=="amov");if($("dlgA").open)renderAho();caps=all.filter(x=>x.k=="img").sort((a,b)=>(b.t||0)-(a.t||0));
    $("modo").textContent=snap.metadata.fromCache?"Sin internet · se sincroniza al volver la conexión.":(items.length?"Privado: solo tú lo ves.":"Aún no hay datos. Agrega un ingreso o carga una copia en “Deudas y más”.");
    $("sP").value=cfg.pago||"quincenal";
    render();
