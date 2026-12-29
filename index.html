@@ -375,7 +375,6 @@ function alerta(){
  const A=sums(),tiene=A.e-A.p,pen=pendientes(),deb=pen.reduce((s,i)=>s+i.v,0);
  if(tiene<0)return `Ojo: ya pagaste ${fmt(-tiene)} más de lo que te ha entrado.`;
  if(deb>tiene)return `Alerta: tienes ${fmt(tiene)} y todavía te falta pagar ${fmt(deb)} (${pen.map(i=>i.n).join(", ")}). No te alcanza: te faltan ${fmt(deb-tiene)}.`;
- for(const b of BOLSAS){const s=sums(b);if(s.e>0&&s.g>s.e)return `Ojo: los gastos de ${lbl(b).toLowerCase()} (${fmt(s.g)}) pasan lo que entró (${fmt(s.e)}).`}
  return "";
 }
 function hoy(){const d=new Date();return new Date(d.getFullYear(),d.getMonth(),d.getDate())}
