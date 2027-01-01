@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#1b0f3b">
+<meta name="robots" content="noindex">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<title>Picó</title>
+<link rel="manifest" href="app.webmanifest">
+<link rel="icon" href="icono-192.png">
+<link rel="stylesheet" href="estilo.css">
+</head>
+<body>
+<header>
+  <button id="volver" class="ic" aria-label="Volver" hidden><svg><use href="#i-volver"/></svg></button>
+  <h1 id="titulo">Picó</h1>
+  <form id="buscador" role="search">
+    <input id="q" type="search" placeholder="Canción, artista o enlace" aria-label="Buscar en YouTube" autocomplete="off" enterkeyhint="search">
+    <button type="button" id="voz" class="ic" aria-label="Buscar con la voz" hidden><svg><use href="#i-voz"/></svg></button>
+    <button class="ic" aria-label="Buscar"><svg><use href="#i-buscar"/></svg></button>
+  </form>
+</header>
+<main id="vista" tabindex="-1"></main>
+
+<section id="barra" hidden aria-label="Reproductor">
+  <div id="marco"><div id="video"></div></div>
+  <input id="avance" type="range" min="0" max="1000" value="0" aria-label="Avance de la canción">
+  <div class="fila">
+    <button id="abrirCola" aria-label="Ver la cola"><img id="foto" alt=""><span><b id="suena"></b><small id="quien"></small></span></button>
+    <div class="mandos">
+      <button id="azar" class="ic" aria-label="Aleatorio" aria-pressed="false"><svg><use href="#i-azar"/></svg></button>
+      <button id="atras" class="ic" aria-label="Anterior"><svg><use href="#i-atras"/></svg></button>
+      <button id="play" class="ic grande" aria-label="Reproducir"><svg><use href="#i-play"/></svg></button>
+      <button id="sigue" class="ic" aria-label="Siguiente"><svg><use href="#i-sigue"/></svg></button>
+      <button id="repite" class="ic" aria-label="Repetir la cola" aria-pressed="false"><svg><use href="#i-repite"/></svg></button>
+    </div>
+    <small id="tiempo"></small>
+  </div>
+</section>
+<dialog id="hoja"></dialog>
+<div id="aviso" role="status"></div>
+
+<svg hidden>
+  <symbol id="i-play" viewBox="0 0 24 24"><path d="M7 4l13 8-13 8z"/></symbol>
+  <symbol id="i-pausa" viewBox="0 0 24 24"><path d="M6 4h4v16H6zM14 4h4v16h-4z"/></symbol>
+  <symbol id="i-sigue" viewBox="0 0 24 24"><path d="M5 5l10 7-10 7zM16 5h3v14h-3z"/></symbol>
+  <symbol id="i-atras" viewBox="0 0 24 24"><path d="M19 5L9 12l10 7zM5 5h3v14H5z"/></symbol>
+  <symbol id="i-volver" viewBox="0 0 24 24"><path d="M15 4l2 2-6 6 6 6-2 2-8-8z"/></symbol>
+  <symbol id="i-buscar" viewBox="0 0 24 24"><path d="M10 3a7 7 0 015.6 11.2l5.1 5.1-1.4 1.4-5.1-5.1A7 7 0 1110 3zm0 2a5 5 0 100 10 5 5 0 000-10z"/></symbol>
+  <symbol id="i-voz" viewBox="0 0 24 24"><path d="M12 2a3.500 3.500 0 013.500 3.500v6a3.500 3.500 0 01-7 0v-6A3.500 3.500 0 0112 2zM5 11h2a5 5 0 0010 0h2a7 7 0 01-6 6.900V22h-2v-4.100A7 7 0 015 11z"/></symbol>
+  <symbol id="i-mas" viewBox="0 0 24 24"><path d="M11 4h2v7h7v2h-7v7h-2v-7H4v-2h7z"/></symbol>
+  <symbol id="i-puntos" viewBox="0 0 24 24"><path d="M10 4h4v4h-4zM10 10h4v4h-4zM10 16h4v4h-4z"/></symbol>
+  <symbol id="i-listo" viewBox="0 0 24 24"><path d="M9 18.5L3 12.5l2-2 4 4 10-10 2 2z"/></symbol>
+  <symbol id="i-azar" viewBox="0 0 24 24"><path d="M16 4h5v5h-2V7.400L6.400 20 5 18.600 17.600 6H16zM5 4l5 5-1.400 1.400-5-5zM15 13.600l4 4V15h2v5h-5v-2h1.600l-4-4z"/></symbol>
+  <symbol id="i-repite" viewBox="0 0 24 24"><path d="M17 2l4 4-4 4V7H6v5H4V5h13zM7 22l-4-4 4-4v3h11v-5h2v7H7z"/></symbol>
+</svg>
+<script src="motor.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
