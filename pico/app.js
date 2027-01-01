@@ -52,6 +52,35 @@ function tocarLista(lista, i = -1) {
   fallas = 0;
   sonar();
 }
+/* Mezcla: al azar, sin repetir artista seguido y sin los álbumes de horas. */
+function tocarMezcla(canciones, nombre) {
+  const cortas = canciones.filter(c => c.duracion <= 900);
+  const quedan = [...(cortas.length ? cortas : canciones)], lista = [], ultimos = [];
+  if (!quedan.length) { avisar(`Todavía no hay canciones en ${nombre}.`); return false; }
+  for (let i = quedan.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [quedan[i], quedan[j]] = [quedan[j], quedan[i]]; }
+  while (quedan.length) {
+    const i = Math.max(0, quedan.slice(0, 40).findIndex(c => !ultimos.includes(c.artista)));
+    const [cancion] = quedan.splice(i, 1);
+    lista.push({ ...cancion });
+    ultimos.push(cancion.artista);
+    if (ultimos.length > 4) ultimos.shift();
+  }
+  Object.assign(cola, { lista, orden: lista.map((_, i) => i), pos: 0 });
+  fallas = 0;
+  sonar();
+  avisar(`Suena ${nombre}, mezclado.`);
+  return true;
+}
+const plano = s => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+/* "pon vallenato", "ponme unas champetas": devuelve el género pedido, si es solo eso. */
+function generoPedido(q, porVoz) {
+  const p = plano(q).split(/[^a-z0-9]+/).filter(Boolean);
+  const orden = /^(pon|ponme|poner|ponga|pongame|reproduce|reproducir|reproduceme|toca|tocame|coloca|colocame|quiero|suena)$/;
+  if (!porVoz && !p.some(x => orden.test(x))) return null;
+  const clave = l => l.filter(x => !orden.test(x) && !/^(oir|escuchar|musica|de|del|genero|un|una|unos|unas|varios|varias|el|la|los|las|algo|por|favor|canciones|pico|en)$/.test(x)).map(x => x.replace(/s$/, "")).join(" ");
+  const pedido = clave(p);
+  return pedido && bib.generos.find(g => clave(plano(g).split(/[^a-z0-9]+/)) === pedido) || null;
+}
 function proxima() {
   if (cola.pos + 1 < cola.orden.length) return cola.pos + 1;
   return cola.repite && cola.orden.length ? 0 : -1;
@@ -179,12 +208,12 @@ function pintar() {
   $("volver").hidden = vista.tipo === "inicio";
   let t = "Picó", h = "";
   if (vista.tipo === "inicio") {
-    if (bib.canciones.length) h += `<div class="acciones"><button class="b si" data-todo>${ic("play")}Poner todo (${bib.canciones.length})</button></div>`;
-    h += `<div class="tapas">${bib.generos.map(x => `<button class="tapa" style="--c:${color(x)}" data-genero="${esc(x)}"><b>${esc(x)}</b><span>${delGenero(x).length || "Vacío"}</span></button>`).join("")}<button class="tapa nueva" data-nuevo><b>Nuevo género</b><span>${ic("mas")}</span></button></div>`;
+    if (bib.canciones.length) h += `<div class="acciones"><button class="b si" data-mezcla="">${ic("play")}Mezclar todo (${bib.canciones.length})</button></div>`;
+    h += `<div class="tapas">${bib.generos.map(x => { const n = delGenero(x).length; return `<div class="caja" style="--c:${color(x)}"><button class="tapa" data-genero="${esc(x)}"><b>${esc(x)}</b><span>${n || "Vacío"}</span></button>${n ? `<button class="ic suena" data-mezcla="${esc(x)}" aria-label="Poner ${esc(x)} mezclado">${ic("play")}</button>` : ""}</div>`; }).join("")}<button class="tapa nueva" data-nuevo><b>Nuevo género</b><span>${ic("mas")}</span></button></div>`;
   } else if (vista.tipo === "genero") {
     t = g;
     const l = delGenero(g);
-    h = `<div class="acciones">${l.length ? `<button class="b si" data-todo>${ic("play")}Poner todo</button>` : ""}${l.length ? `<button class="b" data-buscar="${esc(g)}">${ic("mas")}Agregar más</button>` : ""}${g === "Otros" ? "" : `<button class="b" data-quitargenero>Quitar género</button>`}</div>`;
+    h = `<div class="acciones">${l.length ? `<button class="b si" data-mezcla="${esc(g)}">${ic("azar")}Mezclar</button><button class="b" data-todo>${ic("play")}En orden</button>` : ""}${l.length ? `<button class="b" data-buscar="${esc(g)}">${ic("mas")}Agregar más</button>` : ""}${g === "Otros" ? "" : `<button class="b" data-quitargenero>Quitar género</button>`}</div>`;
     h += l.length ? `<ul>${l.map((c, i) => fila(c, i, bPuntos(c))).join("")}</ul>`
       : `<div class="vacio"><p>Todavía no hay canciones aquí. Pega arriba el enlace de una canción de YouTube.</p><button class="b si" data-buscar="${esc(g)}">${ic("buscar")}Buscar ${esc(g.toLowerCase())}</button></div>`;
   } else if (vista.tipo === "buscar") {
@@ -217,7 +246,8 @@ $("vista").addEventListener("click", e => {
     if (vista.tipo === "cola") { cola.pos = +d.tocar; fallas = 0; sonar(); }
     else if (vista.tipo === "buscar") tocarLista(resultados, +d.tocar);
     else tocarLista(delGenero(vista.genero), +d.tocar);
-  } else if ("todo" in d) tocarLista(vista.tipo === "genero" ? delGenero(vista.genero) : bib.canciones);
+  } else if ("mezcla" in d) tocarMezcla(d.mezcla ? delGenero(d.mezcla) : bib.canciones, d.mezcla || "toda tu música");
+  else if ("todo" in d) tocarLista(vista.tipo === "genero" ? delGenero(vista.genero) : bib.canciones);
   else if ("genero" in d) ir({ tipo: "genero", genero: d.genero });
   else if ("nuevo" in d) hojaNuevo();
   else if ("buscar" in d) { $("q").value = d.buscar + " "; $("buscador").dataset.genero = d.buscar; $("q").focus(); }
@@ -229,7 +259,9 @@ $("vista").addEventListener("click", e => {
 });
 
 let turno = 0;
-async function buscar(q) {
+async function buscar(q, porVoz) {
+  const g = generoPedido(q, porVoz);
+  if (g) { if (vista.genero !== g) ir({ tipo: "genero", genero: g }); tocarMezcla(delGenero(g), g); return; }
   const mio = ++turno, v = { tipo: "buscar", q };
   const poner = x => { vista = x; history.replaceState({ tipo: "buscar", q }, ""); pintar(); };
   if (vista.tipo !== "buscar") history.pushState(v, "");
@@ -268,7 +300,7 @@ if (Oido) {
       document.body.classList.remove("oyendo");
       $("q").placeholder = "Canción, artista o enlace";
       // Con muchas palabras seguidas lo más probable es que sea letra cantada.
-      if (dicho) buscar(dicho);
+      if (dicho) buscar(dicho, true);
       else if (fallo) avisar(fallo);
       if (sonaba && !dicho) audio.play().catch(() => {});
     };

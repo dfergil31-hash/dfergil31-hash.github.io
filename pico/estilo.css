@@ -18,11 +18,13 @@ h1{font:400 32px/1.1 Titulo,Impact,sans-serif;margin:0;flex:1 0 130px;overflow-w
 .oyendo #voz{background:var(--acento);color:#1b0f3b;animation:late .7s infinite alternate}
 main{max-width:1100px;margin:auto;padding:0 16px}
 .tapas{display:grid;grid-template-columns:repeat(auto-fill,minmax(158px,1fr));gap:10px}
-.tapa{position:relative;overflow:hidden;height:124px;padding:14px;text-align:left;border-radius:10px;background:var(--c);color:#1b0f3b;display:flex;flex-direction:column;justify-content:space-between}
+.caja{position:relative;display:grid}
+.suena{position:absolute;right:2px;bottom:2px;width:56px;height:56px;background:var(--c);color:#1b0f3b}
+.tapa{position:relative;overflow:hidden;width:100%;height:124px;padding:14px;text-align:left;border-radius:10px;background:var(--c);color:#1b0f3b;display:flex;flex-direction:column;justify-content:space-between}
 .tapa b{font:400 19px/1.1 Titulo,Impact,sans-serif;position:relative;overflow-wrap:anywhere}
 .tapa span{font-size:14px;font-weight:600;position:relative}
 /* el parlante del picó, asomado en la esquina */
-.tapa::after{content:"";position:absolute;right:-34px;bottom:-34px;width:112px;height:112px;border-radius:50%;background:radial-gradient(circle,#1b0f3b 0 17%,var(--c) 18% 24%,#1b0f3b 25% 58%,var(--c) 59% 62%,#1b0f3b 63% 70%,transparent 71%)}
+.tapa::after{content:"";position:absolute;right:-26px;bottom:-26px;width:112px;height:112px;border-radius:50%;background:radial-gradient(circle,#1b0f3b 0 17%,var(--c) 18% 24%,#1b0f3b 25% 58%,var(--c) 59% 62%,#1b0f3b 63% 70%,transparent 71%)}
 .tapa.nueva{background:none;color:var(--ink);border:2px dashed var(--suave)}.tapa.nueva::after{display:none}
 .acciones{display:flex;flex-wrap:wrap;gap:10px;margin:0 0 14px}
 .b{padding:0 20px;border-radius:24px;background:var(--alto);font-weight:600;display:inline-flex;align-items:center;justify-content:center;gap:8px}
