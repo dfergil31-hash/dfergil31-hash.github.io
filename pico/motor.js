@@ -12,14 +12,14 @@
     get duration() { return this._nueva ? NaN : this._p?.getDuration?.() || NaN; }
     get currentTime() { return this._nueva ? 0 : this._p?.getCurrentTime?.() || 0; }
     set currentTime(t) { if (this._p?.seekTo && !this._nueva) this._p.seekTo(t, true); }
-    set src(id) { this._id = id; this._nueva = true; this.error = null; this._di("loadstart"); this._manda("cueVideoById"); }
+    set src(id) { this._id = id; this._nueva = true; this.error = null; this._di("loadstart"); clearTimeout(this._luego); this._luego = setTimeout(() => this._manda("cueVideoById"), 50); } // si enseguida piden play, no se prepara aparte
     _manda(orden) {
       if (!this._p) { this._orden = orden; return; }
       this._p[orden](this._id);
       clearTimeout(this._espera);
       if (orden === "loadVideoById") this._espera = setTimeout(() => { if (this._nueva && !this.error) { this._di("canplay"); avisar("Toca el video para que arranque."); } }, 9000);
     }
-    async play() { if (this._nueva) this._manda("loadVideoById"); else this._p?.playVideo(); }
+    async play() { clearTimeout(this._luego); if (this._nueva) this._manda("loadVideoById"); else this._p?.playVideo(); }
     pause() { this._p?.pauseVideo?.(); }
     conectar(p) { this._p = p; if (this._orden && this._id) this._manda(this._orden); this._orden = null; setInterval(() => { if (!this._pausa) this._di("timeupdate"); }, 500); }
     estado(s) {
